@@ -1,0 +1,8 @@
+<web-view wx:if="{{online}}" src="{{ref.url}}" binderror="fallback"/>
+<view wx:elif="{{ref}}" class="card">
+ <text class="title">{{ref.label}}</text>
+ <image class="qr" src="/qr/{{ref.id}}.png" show-menu-by-longpress="{{true}}" bindtap="preview" mode="aspectFit"/>
+ <text class="tip">长按识别二维码，或复制链接到浏览器打开</text>
+ <text selectable="{{true}}" class="url">{{ref.url}}</text>
+ <button style="background:{{zua?'#0756a8':'#c8102e'}}" bindtap="copy">复制官方链接</button>
+</view>

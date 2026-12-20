@@ -1,0 +1,161 @@
+<template name="reply">
+ <view class="reply">
+  <view class="red bold">{{doc.q}}</view>
+  <view class="body">{{doc.answer}}</view>
+  <view class="ref row" wx:for="{{doc.sources}}" wx:key="id" data-a="source" data-id="{{item.id}}" bindtap="act"><image class="tiny" src="{{i.gray.link}}"/>{{item.label}}</view>
+  <view class="fine">{{review}}</view>
+ </view>
+</template>
+<template name="questions">
+ <view class="line between" wx:for="{{list}}" wx:key="id" data-a="topic" data-id="{{item.id}}" bindtap="act">{{item.q}}<image class="tiny" src="{{i.gray.right}}"/></view>
+</template>
+<template name="input">
+ <view class="search row">
+  <image class="icon" src="{{ask ? i.red.spark : i.gray.search}}"/>
+  <input class="flex" confirm-type="search" maxlength="150" value="{{query}}" bindinput="input" bindconfirm="submit" placeholder="{{ask ? '继续问'+agent+'…' : '搜地点、问政策'}}"/>
+  <view class="primary send center" bindtap="submit"><image class="icon" src="{{i.white.arrow}}"/></view>
+ </view>
+</template>
+<view class="{{school}}">
+<canvas type="2d" id="campus" style="width:{{W}}px;height:{{H}}px" bindtouchstart="touchStart" catchtouchmove="touchMove" bindtouchend="touchEnd" bindtouchcancel="touchEnd"/>
+<block wx:if="{{page !== 'ar'}}">
+ <view wx:for="{{marks}}" wx:key="id" class="marker row {{item.active?'active':''}} {{item.start?'start':''}}" style="left:{{item.x}}px;top:{{item.y}}px;width:{{item.w}}px" data-a="{{item.start?'origin':'select'}}" data-id="{{item.id}}" bindtap="act">
+  <view class="tail {{item.down?'up':''}}" style="left:{{item.dx}}px"></view>
+  <image class="badge" src="{{item.active||item.start?i.red[item.icon]:i.white[item.icon]}}"/><text>{{item.name}}</text>
+ </view>
+ <view class="brand row white" style="top:{{menuTop}}px" data-a="schools" bindtap="act">
+  <image class="logo" src="{{school==='zua'?i.red.flight:i.red.logo}}"/>
+  <view><view class="title">{{title}}</view><view class="campus">{{schoolName}} · {{campus}}</view></view>
+  <image class="tiny" src="{{i.gray.down}}"/>
+ </view>
+ <view class="tools" style="top:{{menuBottom}}px" wx:if="{{page==='home'||page==='place'||page==='route'}}">
+  <view class="white center tool red" data-a="tilt" bindtap="act">{{tilted?'3D':'2D'}}</view>
+  <view class="white center tool" data-a="about" bindtap="act" wx:if="{{page==='home'}}"><image class="icon" src="{{i.black.info}}"/></view>
+ </view>
+ <view class="zoom" style="bottom:{{142+safe}}px" wx:if="{{page==='home'}}">
+  <view class="white tool center" data-a="reset" bindtap="act"><view class="north" style="transform:rotate({{north}}deg)">北<view class="needle"></view></view></view>
+  <view class="white"><view class="center tool" data-a="zoom" data-id="in" bindtap="act"><image class="icon" src="{{i.black.plus}}"/></view><view class="center tool" data-a="zoom" data-id="out" bindtap="act"><image class="icon" src="{{i.black.minus}}"/></view></view>
+  <view class="white center tool" data-a="reset" bindtap="act"><image class="icon" src="{{i.black.target}}"/></view>
+ </view>
+ <block wx:if="{{page==='home'}}">
+  <view class="legend" style="bottom:{{137+safe}}px">{{school==='huel'?'校园示意图 · 距离为估算':'龙子湖校区示意图 · 距离粗估'}}</view>
+  <view class="dock white" style="bottom:{{safe}}px">
+   <view class="search row" bindtap="act" data-a="list">
+    <image class="icon" src="{{i.gray.search}}"/><text class="flex muted">搜地点、问政策</text>
+    <view class="primary ask center" data-a="ask" catchtap="act"><image class="small" src="{{i.white.spark}}"/>问{{agent}}</view>
+   </view>
+   <view class="between quick">
+    <view class="quickItem" wx:for="{{quick}}" wx:key="id" bindtap="act" data-a="select" data-id="{{item.id}}"><image class="icon" src="{{i.red[item.icon]}}"/>{{item.name}}</view>
+    <view class="quickItem" bindtap="act" data-a="list"><image class="icon" src="{{i.gray.all}}"/>全部</view>
+   </view>
+  </view>
+ </block>
+ <view class="sheet white" style="height:{{height}}px;padding-bottom:{{safe}}px" wx:else>
+  <view class="header row">
+   <view class="round center" wx:if="{{page==='route'||page==='origin'||(page==='ask' && place)}}" data-a="back" bindtap="act"><image class="small" src="{{i.black.back}}"/></view>
+   <image wx:if="{{page==='place'}}" class="rowIcon" src="{{i.red[place.icon]}}"/>
+   <image wx:if="{{page==='ask'}}" class="icon" src="{{i.red.spark}}"/>
+   <text class="flex heading">{{page==='place'?place.name:page==='list'?'查找地点与服务':page==='origin'?'选择起点':page==='route'?'步行路线':page==='ask'?'问'+agent:page==='schools'?'切换学校':'地图说明'}}</text>
+   <view class="round center" data-a="home" bindtap="act"><image class="small" src="{{i.black.close}}"/></view>
+  </view>
+  <scroll-view scroll-y="true" class="scroll" scroll-into-view="{{scrollTo}}" enhanced="{{true}}" show-scrollbar="{{false}}">
+   <view class="pad">
+    <block wx:if="{{page==='list'||page==='origin'}}">
+     <template is="input" data="{{i,query,agent,ask:false}}"/>
+     <view class="categories row"><view class="tag {{item===category?'highlight':''}}" wx:for="{{categories}}" wx:key="*this" bindtap="act" data-a="filter" data-id="{{item}}">{{item}}</view></view>
+     <block wx:for="{{places}}" wx:key="id">
+      <view wx:if="{{page!=='origin'||item.id!==place.id}}" class="line row" data-a="select" data-id="{{item.id}}" bindtap="act">
+       <image class="rowIcon" src="{{i.red[item.icon]}}"/><view class="flex"><view class="bold">{{item.name}}</view><view class="fine">{{item.addr}}</view></view><image class="tiny" src="{{i.gray.right}}"/>
+      </view>
+     </block>
+     <view class="muted" wx:if="{{!places.length}}">{{page==='origin'?'没有找到这个起点':'没有匹配地点，点击箭头查政策'}}</view>
+    </block>
+    <block wx:elif="{{page==='place'}}">
+     <view class="muted row"><image class="tiny" src="{{i.gray.pin}}"/>{{place.addr}}</view>
+     <view class="photoCover" wx:if="{{gallery}}" data-a="photo" bindtap="act" aria-label="展开照片">
+      <image webp="{{true}}" class="photoImage" mode="{{place.id==='zhospital'?'aspectFit':'aspectFill'}}" src="{{gallery.images[0].file}}"/>
+      <view class="shade between"><view class="row"><image class="tiny" src="{{i.white.camera}}"/>{{gallery.kind}} · {{gallery.images.length}} 张</view><text class="photoBadge">查看大图</text></view>
+     </view>
+     <view class="trip between"><view class="row" data-a="origin"  bindtap="act"><view class="dot"></view>{{origin.name}}<image class="tiny" src="{{i.gray.down}}"/></view><view class="row"><image class="small" src="{{i.black.walk}}"/>约 {{rt.meters}} 米　约 {{rt.mins}} 分钟</view></view>
+     <view class="fine">路线示意 · 距离和时间未经实地测量</view>
+     <view wx:if="{{fieldNote}}" class="fieldNote">{{fieldNote}}</view>
+     <view class="row" wx:if="{{peers.length}}"><view wx:for="{{peers}}" wx:key="id" class="tag highlight" data-a="select" data-id="{{item.id}}" bindtap="act">{{item.name}} 〉</view></view>
+     <view class="row prompt"><image class="small" src="{{i.red.spark}}"/><text class="red">{{agent}}</text>{{place.prompt}}</view>
+     <template is="questions" data="{{list:topics,i}}"/>
+     <view wx:if="{{place.phone}}" class="line red row" bindtap="act" data-a="tel"><image class="small" src="{{i.red.phone}}"/>咨询电话 {{place.phone}}</view>
+    </block>
+    <block wx:elif="{{page==='route'}}">
+     <view class="trip between">
+      <view><view class="row" data-a="origin" bindtap="act"><view class="dot"></view>{{origin.name}}<image class="tiny" src="{{i.gray.down}}"/></view><view class="row end"><image class="small" src="{{i.red.pin}}"/>{{place.name}}</view></view>
+      <view class="round center" data-a="swap" bindtap="act"><image class="icon" src="{{i.black.swap}}"/></view>
+     </view>
+     <view class="row red bold"><image class="icon" src="{{i.red.walk}}"/>约 {{rt.mins}} 分钟　{{rt.meters}} 米</view>
+     <view class="fine">路线示意 · 未实测，不跟踪当前位置</view>
+     <view wx:if="{{fieldNote}}" data-a="source" data-id="zmap" bindtap="act" class="fieldNote">{{fieldNote}} 查看手册 〉</view>
+     <view wx:for="{{rt.steps}}" wx:key="index" class="step row"><text class="num center">{{index+1}}</text><text class="flex">{{item.text}}</text></view>
+     <view class="fine">{{school==='huel'?'未使用实时定位。路线根据平面图估算，请遵循现场标识。':'距离按校工会公布的 2.13 公里环线估算，步速按每分钟 75 米计算。请以现场指示为准。'}}</view>
+     <view class="ref" wx:if="{{school==='zua'}}" data-a="source" data-id="zloop" bindtap="act">查看校工会 2.13 公里路线图</view>
+     <view class="ref" wx:if="{{school==='zua' && (rt.from.id==='zstudy'||rt.to.id==='zstudy')}}" data-a="source" data-id="zpath" bindtap="act">查看三个校门至 01 教学楼路线图</view>
+     <template wx:if="{{answer}}" is="reply"  data="{{doc:answer,i,review}}"/>
+     <template is="questions" data="{{list:topics,i}}"/>
+    </block>
+    <block wx:elif="{{page==='ask'}}">
+     <block wx:if="{{history.length}}">
+      <view wx:for="{{history}}" wx:key="index" id="qa{{index}}">
+       <view class="bubble">{{item.text}}</view>
+       <template is="reply" data="{{doc:item.doc,i,review}}"/>
+      </view>
+      <view class="row" wx:if="{{place}}">
+       <view class="tag highlight row" data-a="route" bindtap="act"><image class="tiny" src="{{i.red.nav}}"/>{{answer.id==='zfirst'?'去咨询窗口':'去'+place.name}} </view>
+       <view class="row red" wx:if="{{place.phone}}" data-a="tel" bindtap="act"><image class="tiny" src="{{i.red.phone}}"/>{{place.phone}}</view>
+      </view>
+      <view class="ref" wx:if="{{channels}}" data-a="channel" bindtap="act">复制公众号名 · {{channels}}</view>
+     </block>
+     <block wx:else><view class="bold">你好，我是{{agent}}</view><view class="muted">可以问我怎么走、要带什么，也可以从下面选一个问题。</view></block>
+     <view class="prompt bold">{{history.length?'继续问':'常见问题'}}</view>
+     <template is="questions" data="{{list:suggestions,i}}"/>
+    </block>
+    <block wx:elif="{{page==='schools'}}">
+     <view class="line row" wx:for="{{schoolOptions}}" wx:key="school" data-a="school" data-id="{{item.school}}" bindtap="act"><image class="rowIcon" src="{{i.red.school}}"/><view class="flex bold">{{item.name}}<view class="fine">{{item.campus}}</view></view><image class="small" src="{{item.school===school?i.red.check:i.gray.right}}"/></view>
+    </block>
+    <block wx:else>
+     <view class="bold red">{{title}} · 非官方演示版</view>
+     <view class="body">{{school==='huel'?'依据郑东校区平面图绘制。建筑形状、楼高、入口及步行距离为示意，具体窗口和道路请在现场核实。':'根据郑航《2026 级本科生入学手册》第 24 页校园图和后勤手册绘制，建筑、道路与距离均为示意。'}}</view>
+     <view class="prompt">怎么使用？</view><view>拖动平移、双指缩放，点指北针重置。点击标记或建筑查看路线与政策。起点可手动更改。</view>
+     <view class="prompt">政策与隐私</view><view class="fine">{{review}}</view><view>本地检索官方资料，办理时请以学校最新通知为准。实景示意由你手动切换步骤，相机画面仅本机显示，不保存、不上传。</view>
+    </block>
+   </view>
+  </scroll-view>
+  <view class="footer row" wx:if="{{page==='place'||page==='route'||page==='ask'}}">
+   <view class="primary flex center" wx:if="{{page==='place'}}" data-a="route" bindtap="act"><image class="small" src="{{i.white.nav}}"/>步行路线</view>
+   <view class="primary flex center" wx:if="{{page==='route' && rt.meters}}" data-a="ar" bindtap="act"><image class="small" src="{{i.white.camera}}"/>AR 方向示意</view>
+   <view wx:if="{{page!=='ask'}}" class="secondary center" data-a="ask" bindtap="act"><image class="small" src="{{i.red.spark}}"/>问{{agent}}</view>
+   <view wx:else class="flex"><template is="input" data="{{i,query,agent,ask:true}}"/></view>
+  </view>
+ </view>
+</block>
+<view wx:else class="ar">
+ <camera wx:if="{{!cameraFailed}}" class="cam" device-position="back" flash="off" binderror="cameraError" bindstop="cameraError"/>
+ <view class="arTop row" style="top:{{menuBottom}}px"><view class="round center" data-a="back" bindtap="act"><image class="small" src="{{i.black.close}}"/></view>实景示意 · 手动切换，无实时定位</view>
+ <view class="arWay"><image class="arArrow" style="transform:rotate({{leg.turn*45}}deg)" src="{{i.white.arrow}}"/><view>{{leg.tip}} · 向{{leg.dir}} {{leg.m}} 米</view><text>{{cameraFailed?'未开启相机，箭头仅为示意，无定位':'相机仅作背景，箭头不随位置或朝向更新'}}</text></view>
+ <view class="arCard white" style="bottom:{{safe}}px"><view class="bold">{{place.name}}</view><view class="body">第 {{step+1}} / {{rt.steps.length}} 段　{{leg.text}}</view><view class="row"><view class="secondary center" wx:if="{{step}}" data-a="prev" bindtap="act">上一步</view><view class="primary flex center" data-a="next" bindtap="act">{{step+1===rt.steps.length?'结束示意':'下一步'}}</view></view></view>
+</view>
+
+<view class="album" wx:if="{{albumOpen && gallery}}">
+ <view class="between photoTop" style="padding-top:{{menuBottom}}px"><text>{{place.name}} · {{gallery.kind}}</text><view class="round center" data-a="closePhoto" bindtap="act" aria-label="关闭照片"><image class="small" src="{{i.black.close}}"/></view></view>
+ <swiper class="albumBody" current="{{photoIndex}}" circular="{{gallery.images.length>1}}" bindchange="photoChange">
+  <swiper-item wx:for="{{gallery.images}}" wx:key="key">
+   <image webp="{{true}}" src="{{item.file}}" mode="aspectFit" class="photoImage" aria-label="{{item.title}}"/>
+  </swiper-item>
+ </swiper>
+ <view class="photoBottom" style="padding-bottom:{{safe+16}}px">
+  <view class="between"><text class="bold">{{gallery.images[photoIndex].title}}</text>
+   <view class="row"><view class="photoStep center" wx:if="{{gallery.images.length>1}}" bindtap="photoStep" data-step="-1"><image class="small" src="{{i.white.back}}"/></view>
+   {{photoIndex+1}} / {{gallery.images.length}}
+   <view class="photoStep center" wx:if="{{gallery.images.length>1}}" bindtap="photoStep" data-step="1"><image class="small" src="{{i.white.right}}"/></view></view>
+  </view>
+  <view wx:if="{{gallery.kind!=='地点实拍' && gallery.kind!=='沿途实拍' && gallery.kind!=='餐厅实拍' && gallery.kind!=='餐品实拍'}}" class="photoText">用于辨认周边环境，未确认是所选地点的正面或入口。</view>
+  <view class="photoText" data-a="photoSource" bindtap="act">图片来源 · {{gallery.images[photoIndex].credit}}　复制链接</view>
+ </view>
+</view>
+</view>
